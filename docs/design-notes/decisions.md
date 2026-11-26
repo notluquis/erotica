@@ -2868,9 +2868,13 @@ was 1.525. The mode search passed with one mode, because the chain sat inside it
 from the pooled draws and gave no warning (hub `agent-findings/a7-gaiaunlimited-forward-model-2026-11-25.md` §10.3).
 
 **What was measured.** Re-run on 2026-11-26 with 100 draws instead of 1500, the freeze is the same: chain 0 at step
-1.92e-209 and `R_c` 2.6749, with R-hat 1.54. It happens during tuning, between iteration 150 and 1000. With `tune=150`
-the same seed leaves chain 0 moving at step 0.45. So the reading "the chain starts at a point where the step collapses"
-in the hub finding does not hold as written.
+1.92e-209 and `R_c` 2.6749, with R-hat 1.54. With `tune=3000` it stops at the same point. With `tune=150` the same seed
+leaves chain 0 moving at step 0.45. That only shows the freeze is not inevitable for this seed; a different `tune` changes
+the whole adaptation schedule, so it does not locate the collapse inside the `tune=1000` run, and the mechanism is not
+known. A second freeze turned up in the hub re-run of the A7's August cells with nutpie (`inj/sup/eps0.005/s1/naive`,
+fit seed 556): chain 0 at step 3.8e-209, every draw divergent with one leapfrog step, the fit done in 18-33 s, and the
+mode search PASS. Seed 3 had no divergences and took 19-28 min. A wall-clock or divergence threshold would miss one of
+the two; the per-chain step catches both.
 
 **What changed.** `_sample` runs `chain_health` after every fit and stores it in `trace.attrs["chain_health"]`. It also
 goes into each results dict or metadata that carries `mode_search`, including `king_unbinned(..., return_trace=False)`,

@@ -178,15 +178,15 @@ def test_live_seed3_a7_fit_freezes_a_chain_and_is_flagged():
 
     Settings are the A7's (1000 tune, 4 chains, nutpie) with 100 draws instead of 1500: measured on
     2026-11-26 (nutpie 0.16.11), 100 draws give the same frozen chain (chain 0 at step 1.92e-209,
-    R_c 2.6749', R-hat 1.54) in ~15 min, against 19-28 min with 1500. The freeze happens during tuning,
-    between iteration 150 and 1000: with tune=150 the same seed leaves chain 0 at step 0.45, moving.
+    R_c 2.6749', R-hat 1.54) in ~15 min, against 19-28 min with 1500. With tune=150 the same seed leaves
+    chain 0 moving at step 0.45, so the tuning length matters; where the collapse happens is not measured.
     A seed-specific nutpie freeze is not portable across versions,
     so a pass here with no stuck chain means the freeze no longer reproduces, not that the guard broke:
     the always-on replay above is the guard's test.
     """
-    from erotica.analysis.structure import king_unbinned
-
     from astropy.table import Table
+
+    from erotica.analysis.structure import king_unbinned
 
     radii = Table.read(DATA / "a7_syn_seed3_m11_radii.ecsv")
     sbar = Table.read(DATA / "a7_m11_sbar_new_observed.ecsv")
