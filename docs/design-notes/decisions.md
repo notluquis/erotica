@@ -2887,4 +2887,5 @@ information available; it does not make a script read it.
 `pm` is an argument, so a stub returns the trace. Each condition is asserted alone, with a fixture where only that one
 can fire. Mutations, each seen red: drop the stuck-chain branch (2 tests fail), drop the R-hat branch (1), unwire the
 call from `_sample` (4). The live seed-3 reproduction is the `slow` test, with radii and `S̄(r)` nodes in
-`tests/data/a7_syn_seed3_m11_sbar_new.npz`.
+`tests/data/a7_syn_seed3_m11_radii.ecsv` and `tests/data/a7_m11_sbar_new_observed.ecsv`; it passed on
+2026-11-26 in 949 s.

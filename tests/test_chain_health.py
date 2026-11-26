@@ -13,7 +13,8 @@ Oracles, independent of the code under test:
 * each condition is asserted alone, with fixtures where only that one can fire, so a mutation that
   drops one branch turns its test red even though in the real case both fire together;
 * the live reproduction of the frozen chain itself is the ``slow`` test at the end, with the seed-3
-  radii and the ``S̄(r)`` nodes vendored under ``tests/data/``.
+  radii and the ``S̄(r)`` nodes vendored under ``tests/data/`` (``a7_syn_seed3_m11_radii.ecsv``,
+  ``a7_m11_sbar_new_observed.ecsv``). It passed on 2026-11-26 in 949 s (nutpie 0.16.11).
 """
 
 import json
@@ -185,9 +186,13 @@ def test_live_seed3_a7_fit_freezes_a_chain_and_is_flagged():
     """
     from erotica.analysis.structure import king_unbinned
 
-    d = np.load(DATA / "a7_syn_seed3_m11_sbar_new.npz")
+    from astropy.table import Table
+
+    radii = Table.read(DATA / "a7_syn_seed3_m11_radii.ecsv")
+    sbar = Table.read(DATA / "a7_m11_sbar_new_observed.ecsv")
     with pytest.warns(ChainHealthWarning):
-        res = king_unbinned(d["radii"], field_radius=float(d["field_radius"]), completeness=d["sbar"],
+        res = king_unbinned(np.asarray(radii["radius_arcmin"]), field_radius=float(radii.meta["field_radius_arcmin"]),
+                            completeness=np.asarray(sbar["sbar"]),
                             return_trace=False,
                             sampling=SamplingConfig(draws=100, tune=1000, chains=4, random_seed=558,
                                                     progressbar=False, nuts_sampler="nutpie"))
