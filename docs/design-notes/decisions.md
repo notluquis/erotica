@@ -2857,3 +2857,34 @@ probability 0.32 per seed at a true rate of exactly 1/8, so its failure says lit
 **What changed.** Text only: the caveat, the docstring and the comment state those numbers; thresholds and the
 verdict are unchanged. `test_fit_runs_the_mode_search_by_default_and_none_turns_it_off` requires the figures and the
 absence of the stale sentence; it fails on the previous `_isochrone.py`.
+
+## 2026-11-26 — `_sample` flags a chain that did not move, and R-hat above 1.01 (hub A7, D4)
+
+**What was wrong.** No fitting path in the package read R-hat or the step size. `grep -rn` of `rhat`/`r_hat`/`step_size`
+over `erotica/` at `2e86481` found only Wilson's `rhat_t` and code in `pms_bias`, and `_sample` read neither. The A7
+control fit of synthetic seed 3 (`S̄_new` of M11 injected, fit seed 558, 4 chains, nutpie 0.16.11) left chain 0 at step
+size 1.9e-209, frozen at `R_c = 2.6749'` while the other three chains gave 2.6348-2.6394 with steps 0.45-0.48. R-hat(R_c)
+was 1.525. The mode search passed with one mode, because the chain sat inside it. `king_unbinned` returned a median
+from the pooled draws and gave no warning (hub `agent-findings/a7-gaiaunlimited-forward-model-2026-11-25.md` §10.3).
+
+**What was measured.** Re-run on 2026-11-26 with 100 draws instead of 1500, the freeze is the same: chain 0 at step
+1.92e-209 and `R_c` 2.6749, with R-hat 1.54. It happens during tuning, between iteration 150 and 1000. With `tune=150`
+the same seed leaves chain 0 moving at step 0.45. So the reading "the chain starts at a point where the step collapses"
+in the hub finding does not hold as written.
+
+**What changed.** `_sample` runs `chain_health` after every fit and stores it in `trace.attrs["chain_health"]`. It also
+goes into each results dict or metadata that carries `mode_search`, including `king_unbinned(..., return_trace=False)`,
+and into the `pms_bias` diagnostics. The record holds the median post-warmup step per chain, the chains below
+`STEP_SIZE_FLOOR = 1e-10`, and the largest rank-normalised R-hat over every posterior variable with its variable. On
+a fail it warns with `ChainHealthWarning`, a `UserWarning` subclass, so the pytest config ignores it unless a test asks
+for it. Like the mode search, it never fails or blocks a fit: a check that errors is recorded as `ok=None` + `error`.
+
+**Not covered.** The isochrone fitters sample outside `_sample` and do not get the check. A caller that keeps only
+medians (the A7 script's `fit()`) or silences warnings (its `main()` does) still does not see it. The guard makes the
+information available; it does not make a script read it.
+
+**Oracle.** `tests/test_chain_health.py` replays the per-chain numbers of the frozen fit through the real `_sample`.
+`pm` is an argument, so a stub returns the trace. Each condition is asserted alone, with a fixture where only that one
+can fire. Mutations, each seen red: drop the stuck-chain branch (2 tests fail), drop the R-hat branch (1), unwire the
+call from `_sample` (4). The live seed-3 reproduction is the `slow` test, with radii and `S̄(r)` nodes in
+`tests/data/a7_syn_seed3_m11_sbar_new.npz`.
