@@ -2892,4 +2892,4 @@ information available; it does not make a script read it.
 can fire. Mutations, each seen red: drop the stuck-chain branch (2 tests fail), drop the R-hat branch (1), unwire the
 call from `_sample` (4). The live seed-3 reproduction is the `slow` test, with radii and `S̄(r)` nodes in
 `tests/data/a7_syn_seed3_m11_radii.ecsv` and `tests/data/a7_m11_sbar_new_observed.ecsv`; it passed on
-2026-11-26 in 949 s.
+2026-11-26 in 949 s (from an .npz copy of the same arrays) and in 345 s from the ECSV files.

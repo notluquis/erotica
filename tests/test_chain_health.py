@@ -14,7 +14,7 @@ Oracles, independent of the code under test:
   drops one branch turns its test red even though in the real case both fire together;
 * the live reproduction of the frozen chain itself is the ``slow`` test at the end, with the seed-3
   radii and the ``S̄(r)`` nodes vendored under ``tests/data/`` (``a7_syn_seed3_m11_radii.ecsv``,
-  ``a7_m11_sbar_new_observed.ecsv``). It passed on 2026-11-26 in 949 s (nutpie 0.16.11).
+  ``a7_m11_sbar_new_observed.ecsv``). It passed on 2026-11-26 in 949 s (nutpie 0.16.11) with the .npz copy, and in 345 s from these ECSV files.
 """
 
 import json
