@@ -19,7 +19,7 @@ affiliations:
     index: 1
   - name: Departamento de Ingeniería Informática y Ciencias de la Computación, Universidad de Concepción, Chile
     index: 2
-date: 26 October 2026
+date: 9 December 2026
 bibliography: paper.bib
 ---
 

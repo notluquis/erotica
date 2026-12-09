@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Membership mixture with the selection in every component: `erotica.membership` (hub decision AD-I48)
 - **Added:** `erotica.membership`: `MixtureModel` (cluster + field, each normalised over the selected volume through
   `Truncation` and `CircularRegion`), `EmpiricalField`, CMD line (`photometric_llr`, `MemberSequence`, `SidebandTemplate`),
@@ -94,11 +96,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Changed:** the MIST and PARSEC readers pass `float_precision="round_trip"` only on pandas < 3.1, where
   3.1 deprecates it (`Pandas4Warning`) and parses bit-identically to `float()` by default.
 
-## [0.3.0] - not yet tagged
-
-Version metadata bumped on 2026-10-26 (`pyproject.toml`, `CITATION.cff`, `erotica/__init__.py`,
-`docs/conf.py`, README); the tag, the GitHub release, PyPI and Zenodo are left to the author.
-Everything below, down to [0.2.0], is what this release adds.
+### Version metadata (2026-10-26)
+Version bumped on 2026-10-26 (`pyproject.toml`, `CITATION.cff`, `erotica/__init__.py`, `docs/conf.py`, README).
+Everything from the [0.3.0] heading down to [0.2.0] is what this release adds.
 
 ### JOSS paper and release metadata (2026-10-26)
 - **Changed:** `paper/paper.md` describes the isochrone code on `dev`: the unbinned per-star
