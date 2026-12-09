@@ -156,7 +156,7 @@ claim that every test carried an independent oracle.
 
 **Tools and versions.** Anthropic's Claude, via the Claude Code command-line agent, applied
 to code, tests, documentation and this paper's text.
-As of commit `9e61814`, 486 of the 544 commits carry a `Co-Authored-By` trailer naming the model:
+As of commit `03e4952`, 539 of the 602 commits carry a `Co-Authored-By` trailer naming the model: Claude Opus 5 (301), Claude Opus 5.5 (147), Claude Opus 4.8 (38), Claude Sonnet 5.5 (24), Claude Sonnet 5 (20) and Claude Sonnet 4.6 (9). A further 14, from 19 October 2026 – 15 November 2026, carry none but were AI-assisted, with the model unrecorded; they are listed in `tools/release/ai_assisted_without_trailer.txt`. Of the rest, 42 are merge commits (35 of pull requests) and 7 are early notebook-removal and housekeeping work, not reconstructed as assisted.
 Claude Opus 5 (301), Claude Opus 5.5 (104), Claude Opus 4.8 (38), Claude Sonnet 5 (20), Claude
 Sonnet 5.5 (14) and Claude Sonnet 4.6 (9). A further 13, from 19–20 October 2026, carry none but
 were AI-assisted, with the model unrecorded; they are listed in
