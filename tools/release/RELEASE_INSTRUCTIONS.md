@@ -50,13 +50,16 @@ comentarios, **no** es el del bot) y los validadores de `tools/validation/` (ver
 Los comentarios HTML y YAML se borraron del paper porque el bot de JOSS cuenta sus palabras; su contenido
 se conserva aquí.
 
-1. **Cifra 49 / 27** (párrafo «The repository carries a validation program of 49 scripts…»):
-   `tools/release/validation_json_count.py` a `6387d5a` y a la rama `joss-v0.3.0-text` (2026-10-26). Cuenta los
+1. **Cifra 51 / 28** (párrafo «The repository carries a validation program of 51 scripts…»):
+   `tools/release/validation_json_count.py` a `ed38323` (`origin/dev`, 2026-12-09; antes 49 / 27 a `6387d5a`, 2026-10-26). Cuenta los
    scripts de nivel superior cuyo código nombra un `.json` versionado bajo `tools/validation/`; no
    comprueba que haya un criterio de falsación ni un control negativo, así que el texto no lo afirma (decía
    «40 ... 26 ...», una cifra que nada reprodujo). `TODO(v0.3.0)`: recontar en el commit del release.
 2. **Conteos de la divulgación de IA** (párrafo «As of commit `9e61814`…»): están fijados a `9e61814`, un commit
-   de la rama de ese PR, no al release, que aún no existe. Antes de etiquetar, regenerarlos en el padre del
+   de la rama de ese PR, no al release, que aún no existe. Desde 2026-12-09 el contador lee la clave del trailer sin distinguir mayúsculas
+   (los squash de GitHub escriben `Co-authored-by:`), descarta coautores humanos y cuenta cada modelo una vez por commit;
+   a `9e61814` da lo mismo que antes. `406937b` (PR #82, 2026-11-15) no trae trailer: si fue asistido, lo declara el
+   autor en `ai_assisted_without_trailer.txt` (y el test que exige 13 entradas pasa a 14); si no, cambia el texto. Antes de etiquetar, regenerarlos en el padre del
    commit que los escribe (sección «AI-usage disclosure» de arriba) y sustituir los conteos del párrafo;
    `--check` debe pasar en ese sha.
 3. **Autores** (cabecera YAML): L.P.-E. es el único implementador; su ORCID se verificó contra la API pública

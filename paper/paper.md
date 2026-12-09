@@ -129,7 +129,7 @@ and a blake2b checksum of every input file.
 NGC 6383 studies [@pulgar2024a; @pulgar2024b]. The evidence
 offered here is reproducible validation material.
 
-The repository carries a validation program of 49 scripts under `tools/validation/`, 27 of
+The repository carries a validation program of 51 scripts under `tools/validation/`, 28 of
 which commit their result as a JSON file. The yield is largely negative results, which is the
 point:
 
