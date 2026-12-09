@@ -35,7 +35,7 @@ fits, gradient-based isochrone fitting, and dynamical diagnostics behind one API
 an ArviZ [@martin2026] `InferenceData` posterior for every fit. It also ships calibration
 diagnostics for its membership probabilities. It was
 developed for, and used in, the NGC 6383 studies [@pulgar2024a; @pulgar2024b], the second
-in press at Astronomy & Astrophysics.
+published in Astronomy & Astrophysics.
 
 # Statement of need
 
