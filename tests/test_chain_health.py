@@ -169,17 +169,21 @@ def test_a_fit_never_fails_because_the_health_check_does(monkeypatch):
 
 
 def test_real_sample_and_king_unbinned_carry_the_report():
+    """The wiring, not the diagnostic: the replay tests above cover the verdicts without sampling, and
+    only a real ``_sample`` and a real ``king_unbinned`` show that the report reaches ``trace.attrs`` and
+    the results dict. Kept out of ``slow`` on purpose, like ``test_default_pymc_sampler_path_runs``: the
+    fast sweep is where a wiring break must show. Draws are the minimum that still gives two chains."""
     from erotica.analysis.structure import king_unbinned
 
     with pm.Model() as m:
         pm.Normal("x", 0, 1)
-    cfg = SamplingConfig(draws=500, tune=300, chains=2, random_seed=3, progressbar=False, mode_search=None)
+    cfg = SamplingConfig(draws=100, tune=100, chains=2, random_seed=3, progressbar=False, mode_search=None)
     rep = chain_health_summary(_sample(pm, m, cfg))
     assert rep is not None and rep["n_chains"] == 2 and len(rep["step_size_per_chain"]) == 2
     assert rep["error"] is None and rep["stuck_chains"] == []
     r = np.sqrt(np.random.default_rng(5).uniform(0, 1, 150)) * 20
     res = king_unbinned(r, field_radius=20.0, return_trace=False,
-                        sampling=SamplingConfig(draws=300, tune=300, chains=2, random_seed=3,
+                        sampling=SamplingConfig(draws=100, tune=100, chains=2, random_seed=3,
                                                 progressbar=False, mode_search=None))
     assert res["chain_health"]["n_chains"] == 2 and "king_trace" not in res
     json.dumps(res["chain_health"])  # serialisable, as stored
