@@ -69,6 +69,8 @@ DECLARED_PATH = "tools/release/ai_assisted_without_trailer.txt"
 # The last of the seven early commits without a trailer (e372590, b4a0770 are 2026-07-26).
 EARLY_CUTOFF = "2026-07-26"
 _SHA40 = re.compile(r"^([0-9a-f]{40})\b")
+_TRAILER_LINE = re.compile(r"^co-authored-by:\s*(.+)$", re.IGNORECASE)
+_ANTHROPIC = re.compile(r"<noreply@anthropic\.com>", re.IGNORECASE)
 
 # Trailers are written as ``Claude Opus 5 (1M context) <noreply@anthropic.com>``; the paper
 # names the model as ``Claude Opus 5``. Strip the address and any parenthetical so the script's
@@ -108,9 +110,30 @@ def read_declared(ref: str) -> set[str]:
 
 
 def trailer_models(body: str) -> list[str]:
-    return [
-        clean_model(line[len(TRAILER) :]) for line in body.splitlines() if line.startswith(TRAILER)
-    ]
+    """The distinct models a commit's ``Co-Authored-By`` trailers name, in order of appearance.
+
+    Three rules, each measured on ``origin/dev`` ``ed38323`` (2026-12-09):
+
+    * The key is case-insensitive, as git's trailers are: GitHub's squash merge writes
+      ``Co-authored-by:``, and 17 squash merges after 2026-10-27 carried only that form, so they
+      counted as "other" and ``--check`` failed at HEAD.
+    * Only a model is a model: ``bc14932`` also names a human co-author (``.local`` address). A
+      trailer counts when its address is ``noreply@anthropic.com`` or its name starts with ``Claude``.
+    * One attribution per model per commit: a squash merge repeats the trailer of every squashed
+      commit (21 of them did), which made the tally sum to 597 against 517 commits with a trailer.
+    """
+    models: list[str] = []
+    for line in body.splitlines():
+        m = _TRAILER_LINE.match(line)
+        if not m:
+            continue
+        value = m.group(1)
+        if not (_ANTHROPIC.search(value) or value.strip().startswith("Claude")):
+            continue
+        name = clean_model(value)
+        if name not in models:
+            models.append(name)
+    return models
 
 
 def classify(sha: str, parents: list[str], body: str, declared: set[str]) -> str:

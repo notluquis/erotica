@@ -116,3 +116,39 @@ def test_pinned_sha_reads_the_commit_the_paper_pins_across_line_wraps():
 
 def test_pinned_sha_is_none_when_the_paper_pins_a_tag():
     assert adc.pinned_sha("Of the 366 commits in the v0.2.0 release, 359 carry") is None
+
+
+class TestTrailerParsing:
+    """GitHub's squash merge writes ``Co-authored-by:`` and repeats one trailer per squashed commit.
+
+    Measured 2026-12-09 on ``origin/dev`` ``ed38323``: 17 squash merges after 2026-10-27 carried only
+    the lowercase form and were counted as "other", so ``--check`` failed at HEAD; 21 squash merges
+    repeated the trailer, so the model tally summed to 597 against 517 commits with a trailer; and
+    ``bc14932`` also names a human co-author, which is not a model.
+    """
+
+    def test_the_key_is_case_insensitive_as_git_trailers_are(self):
+        body = "fix: x (#84)\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\n"
+        assert adc.trailer_models(body) == ["Claude Opus 5.5"]
+        assert adc.classify(SHA_A, ["p1"], body, set()) == "with_trailer"
+
+    def test_a_human_co_author_is_not_a_model(self):
+        body = "fix: x\n\nCo-authored-by: Lucas Matías Pulgar <notluquis@MacBook-Pro-de-Lucas-3.local>\n"
+        assert adc.trailer_models(body) == []
+        assert adc.classify(SHA_A, ["p1"], body, set()) == "other"
+
+    def test_a_human_and_a_model_count_only_the_model(self):
+        body = (
+            "fix: x (#44)\n\n"
+            "Co-authored-by: Lucas Matías Pulgar <notluquis@MacBook-Pro-de-Lucas-3.local>\n"
+            "Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
+        )
+        assert adc.trailer_models(body) == ["Claude Sonnet 5.5"]
+
+    def test_a_squash_that_repeats_the_trailer_counts_the_model_once(self):
+        body = f"squash (#86)\n\n* a\n\n{TRAILER}\n\n* b\n\n{TRAILER}\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\n"
+        assert adc.trailer_models(body) == ["Claude Opus 5.5"]
+
+    def test_two_different_models_in_one_squash_are_both_named(self):
+        body = f"squash\n\n{TRAILER}\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n"
+        assert adc.trailer_models(body) == ["Claude Opus 5.5", "Claude Sonnet 5"]
