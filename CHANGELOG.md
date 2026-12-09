@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Chain-health guard on every NUTS fit (hub A7, decision D4)
+- **Added:** `chain_health()`, `attach_chain_health()`, `chain_health_summary()` and `ChainHealthWarning` in
+  `erotica.analysis.inference`. `_sample` records, per chain, the median post-warmup step size, the chains below
+  `1e-10`, and the largest rank-normalised R-hat with its variable; it stores them in `trace.attrs["chain_health"]` and
+  warns on a fail without failing the fit. Every result that carries `mode_search` now carries `chain_health` too.
+  Draws are unchanged.
+- **Why:** an A7 control fit (synthetic seed 3, nutpie) left one chain at step size 1.9e-209, frozen at R_c 2.6749'
+  while the other three gave 2.635-2.639 (R-hat 1.525); the mode search passed and nothing warned. Re-running the
+  August A7 stages with the guard, it agreed with the driver's own R-hat on 74 of 74 fits.
+- **Added:** `tools/validation/benchmark_armb_postfix.py`: arm B of the three-way benchmark re-scored with the current
+  package and with `erotica.membership` on the same 48 replicates.
+
 ## [0.3.0] - 2026-12-09
 
 ### Membership mixture with the selection in every component: `erotica.membership` (hub decision AD-I48)
