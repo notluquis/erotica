@@ -19,7 +19,7 @@ affiliations:
     index: 1
   - name: Departamento de Ingeniería Informática y Ciencias de la Computación, Universidad de Concepción, Chile
     index: 2
-date: 26 October 2026
+date: 9 December 2026
 bibliography: paper.bib
 ---
 
@@ -35,7 +35,7 @@ fits, gradient-based isochrone fitting, and dynamical diagnostics behind one API
 an ArviZ [@martin2026] `InferenceData` posterior for every fit. It also ships calibration
 diagnostics for its membership probabilities. It was
 developed for, and used in, the NGC 6383 studies [@pulgar2024a; @pulgar2024b], the second
-in press at Astronomy & Astrophysics.
+published in Astronomy & Astrophysics.
 
 # Statement of need
 
@@ -129,7 +129,7 @@ and a blake2b checksum of every input file.
 NGC 6383 studies [@pulgar2024a; @pulgar2024b]. The evidence
 offered here is reproducible validation material.
 
-The repository carries a validation program of 49 scripts under `tools/validation/`, 27 of
+The repository carries a validation program of 51 scripts under `tools/validation/`, 28 of
 which commit their result as a JSON file. The yield is largely negative results, which is the
 point:
 
@@ -156,12 +156,13 @@ claim that every test carried an independent oracle.
 
 **Tools and versions.** Anthropic's Claude, via the Claude Code command-line agent, applied
 to code, tests, documentation and this paper's text.
-As of commit `9e61814`, 486 of the 544 commits carry a `Co-Authored-By` trailer naming the model:
-Claude Opus 5 (301), Claude Opus 5.5 (104), Claude Opus 4.8 (38), Claude Sonnet 5 (20), Claude
-Sonnet 5.5 (14) and Claude Sonnet 4.6 (9). A further 13, from 19–20 October 2026, carry none but
-were AI-assisted, with the model unrecorded; they are listed in
-`tools/release/ai_assisted_without_trailer.txt`. Of the rest, 38 are merge commits (31 of pull
-requests) and 7 are early notebook-removal and housekeeping work, not reconstructed as assisted.
+As of commit `03e4952`, 539 of the 602 commits carry a `Co-Authored-By` trailer naming the
+model: Claude Opus 5 (301), Claude Opus 5.5 (147), Claude Opus 4.8 (38), Claude Sonnet 5.5
+(24), Claude Sonnet 5 (20) and Claude Sonnet 4.6 (9). A further 14, from 19 October 2026 – 15
+November 2026, carry none but were AI-assisted, with the model unrecorded; they are listed in
+`tools/release/ai_assisted_without_trailer.txt`. Of the rest, 42 are merge commits (35 of pull
+requests) and 7 are early notebook-removal and housekeeping work, not reconstructed as
+assisted.
 The git history and that list are the authoritative record.
 
 **Scope.** The assistance was substantive — implementation, test and experiment scaffolding,
