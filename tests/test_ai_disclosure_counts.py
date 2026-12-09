@@ -50,10 +50,10 @@ def test_parse_declared_reads_shas_and_skips_comments():
     assert adc.parse_declared(text) == {SHA_A, SHA_B}
 
 
-def test_the_committed_declared_list_has_the_authors_thirteen_commits():
+def test_the_committed_declared_list_has_the_authors_fourteen_commits():
     text = (ROOT / adc.DECLARED_PATH).read_text(encoding="utf-8")
     shas = adc.parse_declared(text)
-    assert len(shas) == 13
+    assert len(shas) == 14
     assert all(len(s) == 40 for s in shas)
 
 
