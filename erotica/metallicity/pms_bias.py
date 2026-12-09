@@ -641,6 +641,9 @@ def fit_hierarchical_model(
         "divergences": int(trace.sample_stats["diverging"].values.sum()),
         "n_draws": int(trace.sample_stats["diverging"].values.size),
     }
+    from ..analysis.inference import chain_health_summary
+
+    diag["chain_health"] = chain_health_summary(trace)
     if mode_search:
         from ..analysis.inference import mode_search_summary
 
