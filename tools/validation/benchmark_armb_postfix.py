@@ -251,7 +251,8 @@ def stage_pathcheck(args) -> int:
             ph, _m, _s, err = B.run_erotica_config(real, base, mcs_range=range(10, cap + 1))
             dp = float(np.max(np.abs(ph - z[f"{c['key']}|e{base[-2:]}_mm_tree"])))
             res.append({"key": c["key"], "config": base, "max_abs_dp": dp, "harness_error": err})
-    out = {"n_comparisons": len(res), "max_abs_dp": max(r["max_abs_dp"] for r in res),
+    # np.max, not max(): max() drops a NaN unless it comes first (PR #89 review); a NaN must show here.
+    out = {"n_comparisons": len(res), "max_abs_dp": float(np.max([r["max_abs_dp"] for r in res])),
            "n_without_error": sum(r["harness_error"] is None for r in res), "rows": res}
     (work / "pathcheck.json").write_text(json.dumps(out, indent=1))
     print({k: v for k, v in out.items() if k != "rows"})
@@ -415,11 +416,12 @@ def stage_score(args) -> int:
             for arm in ("memb_default", "memb_box"):
                 cell["metrics"][arm] = _metrics(zm[f"{key}|{arm}"], y)
         per_cell.append(cell)
-    auc_diff = max(
+    # np.max, not max(): a NaN re-scored AUC must propagate, not be dropped (PR #89 review).
+    auc_diff = float(np.max([
         abs(cell["metrics"][f"stored:{m}"]["auc"] - cell["stored_auc"][m])
         for cell in per_cell for m in STORED if m in cell["stored_auc"]
         and np.isfinite(cell["stored_auc"][m])
-    )
+    ]))
     ok = [c for c in per_cell if c["control_R"]]
     methods = list(per_cell[0]["metrics"])
     summary, by_cont, paired = {}, {}, {}

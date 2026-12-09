@@ -411,7 +411,9 @@ def chain_health(trace, *, step_floor: float = STEP_SIZE_FLOOR, rhat_ceiling: fl
         worst_val, worst_var = -np.inf, None
         for name in rhat.data_vars:
             vals = np.asarray(rhat[name].values, dtype=float)
-            if vals.size and np.isfinite(vals).any():
+            # +inf (zero within-chain variance, chains at different values) is the worst case, not an
+            # undefined one: keep it. Only NaN (no variance anywhere) is skipped as undefined.
+            if vals.size and (np.isfinite(vals) | np.isposinf(vals)).any():
                 v = float(np.nanmax(vals))
                 if v > worst_val:
                     worst_val, worst_var = v, str(name)

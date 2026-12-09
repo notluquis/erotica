@@ -116,6 +116,19 @@ def test_rhat_alone_fires_without_any_stuck_chain():
     assert rep["rhat_max"] > RHAT_CEILING and rep["rhat_var"] == "R_c" and rep["ok"] is False
 
 
+def test_an_infinite_rhat_fails_instead_of_being_skipped(monkeypatch):
+    # PR #89 review (Codex): chains fixed at different values give R-hat = +inf in some arviz versions
+    # (arviz_stats 2026-10 returns a large finite value instead). +inf must fail the check, not drop out.
+    import arviz as az
+    import xarray as xr
+
+    rng = np.random.default_rng(4)
+    trace = _idata(rng.normal(2.64, RC_SD, (4, 1500)), (0.46, *HEALTHY_STEP))
+    monkeypatch.setattr(az, "rhat", lambda posterior: xr.Dataset({"R_c": ((), np.inf)}))
+    rep = chain_health(trace)
+    assert rep["rhat_max"] == np.inf and rep["rhat_var"] == "R_c" and rep["ok"] is False
+
+
 def test_a_healthy_fit_passes_silently():
     rng = np.random.default_rng(3)
     trace = _idata(rng.normal(2.64, RC_SD, (4, 1500)), (0.46, *HEALTHY_STEP))
