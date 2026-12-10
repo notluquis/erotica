@@ -197,9 +197,10 @@ def test_live_seed3_a7_fit_freezes_a_chain_and_is_flagged():
     2026-11-26 (nutpie 0.16.11), 100 draws give the same frozen chain (chain 0 at step 1.92e-209,
     R_c 2.6749', R-hat 1.54) in ~15 min, against 19-28 min with 1500. With tune=150 the same seed leaves
     chain 0 moving at step 0.45, so the tuning length matters; where the collapse happens is not measured.
-    A seed-specific nutpie freeze is not portable across versions,
-    so a pass here with no stuck chain means the freeze no longer reproduces, not that the guard broke:
-    the always-on replay above is the guard's test.
+    A seed-specific nutpie freeze is not portable across versions or platforms: on the Linux CI runner
+    (PR #89, 2026-12-10) the same seed left no chain stuck. So the test skips, saying so, when the freeze
+    does not reproduce; that means the freeze is gone on this machine, not that the guard broke, and the
+    always-on replay above is the guard's test. When it does reproduce, the guard must flag it.
     """
     from astropy.table import Table
 
@@ -207,11 +208,16 @@ def test_live_seed3_a7_fit_freezes_a_chain_and_is_flagged():
 
     radii = Table.read(DATA / "a7_syn_seed3_m11_radii.ecsv")
     sbar = Table.read(DATA / "a7_m11_sbar_new_observed.ecsv")
-    with pytest.warns(ChainHealthWarning):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ChainHealthWarning)
         res = king_unbinned(np.asarray(radii["radius_arcmin"]), field_radius=float(radii.meta["field_radius_arcmin"]),
                             completeness=np.asarray(sbar["sbar"]),
                             return_trace=False,
                             sampling=SamplingConfig(draws=100, tune=1000, chains=4, random_seed=558,
                                                     progressbar=False, nuts_sampler="nutpie"))
     rep = res["chain_health"]
-    assert rep["stuck_chains"] and rep["rhat_max"] > RHAT_CEILING
+    if not rep["stuck_chains"]:
+        pytest.skip(f"the seed-558 freeze does not reproduce here (steps {rep['step_size_per_chain']}); "
+                    "the replay tests cover the guard")
+    assert rep["ok"] is False and rep["rhat_max"] > RHAT_CEILING
+    assert any(issubclass(w.category, ChainHealthWarning) for w in caught)
