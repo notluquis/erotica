@@ -346,6 +346,129 @@ def mode_search_summary(trace) -> dict | None:
     return None if raw is None else json.loads(raw)
 
 
+#: A chain whose post-warmup step size falls below this has stopped moving. The case that set it
+#: (hub ``agent-findings/a7-gaiaunlimited-forward-model-2026-11-25.md`` §10.3): nutpie left chain 0
+#: of a 4-chain King fit at step 1.9e-209 while the other three adapted to 0.45-0.48, so the
+#: chain sat at one point for all its draws. The floor is ~8 orders of magnitude below any healthy
+#: step seen in this package and far above that collapse, so the exact value is not load-bearing.
+STEP_SIZE_FLOOR = 1e-10
+#: The rank-normalised split R-hat ceiling of Vehtari et al. (2021, Bayesian Analysis 16, 667;
+#: 2021BayAn..16..667V), the threshold the hub's ``methodology.md`` PART A asks a fit to report.
+RHAT_CEILING = 1.01
+
+
+class ChainHealthWarning(UserWarning):
+    """A fit has a chain that did not move (step size ~ 0) or R-hat above :data:`RHAT_CEILING`."""
+
+
+def chain_health(trace, *, step_floor: float = STEP_SIZE_FLOOR, rhat_ceiling: float = RHAT_CEILING) -> dict:
+    """Per-chain step size and the worst R-hat of a finished fit, with a verdict.
+
+    Two conditions, read separately because they fail separately:
+
+    * **stuck chains** -- a chain whose median post-warmup ``step_size`` is below ``step_floor``
+      (or not finite). The mode search cannot see this: the chain sits *inside* the only mode.
+    * **R-hat** -- the largest rank-normalised split R-hat (``arviz.rhat``) over every posterior
+      variable, and the variable it belongs to. ``None`` with one chain, where it is not defined.
+
+    ``ok`` is ``False`` if either condition fires, ``True`` if both were evaluated and neither fires,
+    and ``None`` if neither could be evaluated. Missing pieces are recorded in ``notes``, never
+    raised. The case that motivated it is in :data:`STEP_SIZE_FLOOR`.
+    """
+    report: dict[str, Any] = {
+        "ok": None,
+        "n_chains": None,
+        "step_size_per_chain": None,
+        "stuck_chains": [],
+        "rhat_max": None,
+        "rhat_var": None,
+        "step_floor": float(step_floor),
+        "rhat_ceiling": float(rhat_ceiling),
+        "notes": [],
+        "error": None,
+    }
+    posterior = trace.posterior
+    n_chains = int(posterior.sizes.get("chain", 0))
+    report["n_chains"] = n_chains
+
+    stats = getattr(trace, "sample_stats", None)
+    step_ok = None
+    if stats is not None and "step_size" in stats:
+        step = np.asarray(stats["step_size"].values, dtype=float).reshape(n_chains, -1)
+        per_chain = np.median(step, axis=1)
+        report["step_size_per_chain"] = [float(s) for s in per_chain]
+        stuck = [int(c) for c, s in enumerate(per_chain) if not np.isfinite(s) or s < step_floor]
+        report["stuck_chains"] = stuck
+        step_ok = not stuck
+    else:
+        report["notes"].append("no step_size in sample_stats: the stuck-chain check was not run")
+
+    rhat_ok = None
+    if n_chains >= 2:
+        import arviz as az
+
+        rhat = az.rhat(posterior)
+        worst_val, worst_var = -np.inf, None
+        for name in rhat.data_vars:
+            vals = np.asarray(rhat[name].values, dtype=float)
+            # +inf (zero within-chain variance, chains at different values) is the worst case, not an
+            # undefined one: keep it. Only NaN (no variance anywhere) is skipped as undefined.
+            if vals.size and (np.isfinite(vals) | np.isposinf(vals)).any():
+                v = float(np.nanmax(vals))
+                if v > worst_val:
+                    worst_val, worst_var = v, str(name)
+        if worst_var is not None:
+            report["rhat_max"], report["rhat_var"] = worst_val, worst_var
+            rhat_ok = worst_val <= rhat_ceiling
+        else:
+            report["notes"].append("R-hat not finite for any variable")
+    else:
+        report["notes"].append(f"R-hat needs >= 2 chains, the fit has {n_chains}")
+
+    verdicts = [v for v in (step_ok, rhat_ok) if v is not None]
+    report["ok"] = None if not verdicts else all(verdicts)
+    return report
+
+
+def attach_chain_health(trace, *, stacklevel: int = 4) -> dict:
+    """Run :func:`chain_health` on a finished fit, store it in ``trace.attrs["chain_health"]``, warn on a fail.
+
+    Like the mode search it never fails the fit: a fail warns with :class:`ChainHealthWarning` and the
+    report stays on the trace; a check that itself errors is recorded as ``ok=None`` + ``error``.
+    """
+    import json
+
+    try:
+        rep = chain_health(trace)
+    except Exception as exc:  # a diagnostic must never be the reason a fit is lost
+        rep = {"ok": None, "error": f"{type(exc).__name__}: {exc}"}
+    trace.attrs["chain_health"] = json.dumps(rep, default=float)
+    if rep.get("ok") is False:
+        parts = []
+        if rep.get("stuck_chains"):
+            steps = rep["step_size_per_chain"]
+            parts.append(
+                "chain(s) " + ", ".join(f"{c} (step {steps[c]:.3g})" for c in rep["stuck_chains"])
+                + f" have step size below {rep['step_floor']:g}: they did not move"
+            )
+        if rep.get("rhat_max") is not None and rep["rhat_max"] > rep["rhat_ceiling"]:
+            parts.append(f"max R-hat {rep['rhat_max']:.4f} on {rep['rhat_var']} > {rep['rhat_ceiling']:g}")
+        warnings.warn(
+            "chain health check failed (the fit is kept; read the medians with care): " + "; ".join(parts),
+            ChainHealthWarning,
+            stacklevel=stacklevel,
+        )
+    return rep
+
+
+def chain_health_summary(trace) -> dict | None:
+    """The chain-health report that :func:`_sample` attached to ``trace`` (``None`` if absent)."""
+    import json
+
+    raw = getattr(trace, "attrs", {}).get("chain_health") if trace is not None else None
+    return None if raw is None else json.loads(raw)
+
+
 def _require_pymc():
     try:
         import pymc as pm
@@ -444,6 +567,7 @@ def _sample(pm, model, config: SamplingConfig):
             mode_search_seed=None if mode_search is None else mode_search.seed,
         ),
     )
+    attach_chain_health(trace)
     if mode_search is not None:
         attach_mode_search(model, trace, mode_search)
     return trace
@@ -641,6 +765,7 @@ def distance_model(
             "population": "gamma" if errors is None else "normal-marginalised",
             "prior": "scale-free",
             "mode_search": mode_search_summary(trace),
+            "chain_health": chain_health_summary(trace),
         },
     )
 
@@ -782,6 +907,7 @@ def fit_parallax_model(
             "zero_point_nuisance": bool(zero_point),
             "prior": "informative" if prior_distance is not None else "scale-free",
             "mode_search": mode_search_summary(trace),
+            "chain_health": chain_health_summary(trace),
         },
     )
 
@@ -973,6 +1099,7 @@ def proper_motion_2d_gaussian(
         "selection_radius": None if selection_radius is None else float(selection_radius),
         "prior": "scale-free",
         "mode_search": mode_search_summary(trace),
+        "chain_health": chain_health_summary(trace),
     }
     results = {
         "mu_RA_mean": float(trace.posterior["mu_RA"].mean()),
@@ -1102,6 +1229,7 @@ def velocity_model(
             "error_aware": per_star is not None,
             "prior": "scale-free",
             "mode_search": mode_search_summary(trace),
+            "chain_health": chain_health_summary(trace),
             "values_are_amplitudes": values_are_amplitudes,
             "distance_treated_as_exact": distance is not None,
         },
